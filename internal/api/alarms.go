@@ -40,7 +40,8 @@ var (
 // AlarmsServer serves the alarm panel (trigger buttons), the alarm management and the wizard.
 //
 // Who may trigger an alarm: global administrators, and every member (any role in the group)
-// of the alarm's group. Creating/changing alarms is reserved to admin and konfig.
+// of the alarm's group. Creating/changing/deleting alarms: admin and konfig for every group, group
+// administrators (role "admin" in the group) for the alarms of their own groups only.
 type AlarmsServer struct {
 	Alarms AlarmsStore
 	Rules  RulesStore
@@ -74,6 +75,48 @@ func (s *AlarmsServer) changed() {
 	if s.OnRulesChanged != nil {
 		s.OnRulesChanged()
 	}
+}
+
+// manageScope says which groups' alarms the caller may create, change and delete.
+type manageScope struct {
+	all    bool         // admin / konfig: every group
+	groups map[int]bool // group administrator: these groups only
+}
+
+func (m manageScope) allows(groupID int) bool { return m.all || m.groups[groupID] }
+func (m manageScope) any() bool               { return m.all || len(m.groups) > 0 }
+
+func (s *AlarmsServer) scopeOf(ctx context.Context, u *auth.UserRecord) manageScope {
+	if auth.HasAnyRole(u.Roles, auth.RoleKonfig) {
+		return manageScope{all: true}
+	}
+	sc := manageScope{groups: map[int]bool{}}
+	if u.RecipientID == nil || s.Groups == nil {
+		return sc
+	}
+	if roles, err := s.Groups.MemberRoles(ctx, *u.RecipientID); err == nil {
+		for id, role := range roles {
+			if role == db.GroupRoleAdmin {
+				sc.groups[id] = true
+			}
+		}
+	}
+	return sc
+}
+
+// requireScope returns the caller's scope, or answers 403 if the caller manages no group at all.
+func (s *AlarmsServer) requireScope(w http.ResponseWriter, r *http.Request) (manageScope, bool) {
+	u, ok := userFromContext(r.Context())
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return manageScope{}, false
+	}
+	sc := s.scopeOf(r.Context(), u)
+	if !sc.any() {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return sc, false
+	}
+	return sc, true
 }
 
 // canTrigger: global admin, or member of the alarm's group.
@@ -134,16 +177,33 @@ func (s *AlarmsServer) HandleCollection(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	sc, ok := s.requireScope(w, r)
+	if !ok {
+		return
+	}
 	list, err := s.Alarms.List(r.Context())
 	if err != nil {
 		http.Error(w, "could not list alarms", http.StatusInternalServerError)
 		return
 	}
+	if !sc.all {
+		own := make([]db.AlarmRecord, 0, len(list))
+		for _, a := range list {
+			if sc.allows(a.GroupID) {
+				own = append(own, a)
+			}
+		}
+		list = own
+	}
 	writeJSON(w, map[string]any{"alarms": list})
 }
 
-// HandleItem serves PUT and DELETE on /api/alarms/{id} (admin/konfig).
+// HandleItem serves PUT and DELETE on /api/alarms/{id} (admin/konfig, or the group administrator of the alarm's group).
 func (s *AlarmsServer) HandleItem(w http.ResponseWriter, r *http.Request) {
+	sc, ok := s.requireScope(w, r)
+	if !ok {
+		return
+	}
 	id, ok := parseIDFromPath(r.URL.Path, "/api/alarms/", "")
 	if !ok {
 		http.Error(w, "invalid path", http.StatusBadRequest)
@@ -154,7 +214,8 @@ func (s *AlarmsServer) HandleItem(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "could not load alarm", http.StatusInternalServerError)
 		return
 	}
-	if cur == nil {
+	if cur == nil || !sc.allows(cur.GroupID) {
+		// A group administrator learns nothing about alarms of other groups.
 		http.Error(w, "alarm not found", http.StatusNotFound)
 		return
 	}
@@ -178,6 +239,10 @@ func (s *AlarmsServer) HandleItem(w http.ResponseWriter, r *http.Request) {
 		a.Name, a.Description, a.Message = strings.TrimSpace(p.Name), strings.TrimSpace(p.Description), strings.TrimSpace(p.Message)
 		a.Color, a.Confirm, a.SortOrder, a.Active = p.Color, p.Confirm, p.SortOrder, p.Active
 		if p.GroupID > 0 {
+			if !sc.allows(p.GroupID) {
+				http.Error(w, "Sie verwalten die gewählte Gruppe nicht", http.StatusForbidden)
+				return
+			}
 			a.GroupID = p.GroupID
 		}
 		if msg := validateAlarmFields(a.Name, a.Message, a.Color); msg != "" {

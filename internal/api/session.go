@@ -68,6 +68,7 @@ type MeResponse struct {
 	Source      string   `json:"source"`
 	NoRights    bool     `json:"no_rights"` // account exists but holds no role yet
 	RecipientID *int     `json:"recipient_id"`
+	GroupAdmin  bool     `json:"group_admin"` // administers at least one group (may manage its alarms and members)
 }
 
 func meOf(u *auth.UserRecord) MeResponse {
@@ -78,6 +79,17 @@ func meOf(u *auth.UserRecord) MeResponse {
 	return MeResponse{ID: u.ID, Username: u.Username, FullName: u.FullName, Email: u.Email,
 		GivenName: u.GivenName, Surname: u.Surname, Telephone: u.Telephone, Mobile: u.Mobile, Roles: roles,
 		Source: u.Source, NoRights: len(roles) == 0, RecipientID: u.RecipientID}
+}
+
+// me builds the account view including the group-admin flag.
+func (s *SessionServer) me(ctx context.Context, u *auth.UserRecord) MeResponse {
+	m := meOf(u)
+	if s.GroupAdmin != nil && u.RecipientID != nil {
+		if ok, err := s.GroupAdmin(ctx, *u.RecipientID); err == nil {
+			m.GroupAdmin = ok
+		}
+	}
+	return m
 }
 
 func (s *SessionServer) HandleLogin(w http.ResponseWriter, r *http.Request) {
@@ -116,7 +128,7 @@ func (s *SessionServer) HandleLogin(w http.ResponseWriter, r *http.Request) {
 		detail += ", ohne Rechte"
 	}
 	s.audit(r, rec.Username, "login", rec.Username, detail)
-	writeJSON(w, map[string]any{"token": token, "user": meOf(rec)})
+	writeJSON(w, map[string]any{"token": token, "user": s.me(r.Context(), rec)})
 }
 
 func (s *SessionServer) HandleMe(w http.ResponseWriter, r *http.Request) {
@@ -125,7 +137,7 @@ func (s *SessionServer) HandleMe(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	writeJSON(w, meOf(u))
+	writeJSON(w, s.me(r.Context(), u))
 }
 
 // HandlePassword lets a local user change their own password. All sessions

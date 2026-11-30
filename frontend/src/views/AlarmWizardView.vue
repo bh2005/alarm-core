@@ -78,7 +78,7 @@
         <h2 class="text-base font-semibold">Wer wird alarmiert?</h2>
         <div>
           <label class="label">Alarmgruppe</label>
-          <div class="flex gap-4 mb-2 text-sm">
+          <div v-if="auth.can('konfig')" class="flex gap-4 mb-2 text-sm">
             <label class="flex items-center gap-1.5"><input type="radio" :value="false" v-model="useNewGroup" /> vorhandene Gruppe</label>
             <label class="flex items-center gap-1.5"><input type="radio" :value="true" v-model="useNewGroup" /> neue Gruppe anlegen</label>
           </div>
@@ -150,7 +150,7 @@
           <input type="checkbox" v-model="f.manual" class="mt-0.5" />
           <span><strong>Button im Alarmbedienfeld</strong> — Administratoren und Mitglieder der Alarmgruppe lösen per Knopfdruck aus.</span>
         </label>
-        <label class="flex items-start gap-2 text-sm rounded-lg border border-gray-200 dark:border-slate-700 p-3">
+        <label v-if="auth.can('konfig')" class="flex items-start gap-2 text-sm rounded-lg border border-gray-200 dark:border-slate-700 p-3">
           <input type="checkbox" v-model="f.webhook" class="mt-0.5" />
           <span><strong>Automatisch per API / Webhook</strong> — Monitoring oder andere Systeme melden das Stichwort an <code>/api/events</code>. Nach dem Anlegen zeigt der Assistent den Aufruf.</span>
         </label>
@@ -188,6 +188,9 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { apiClient } from '../api/index.js'
+import { useAuthStore } from '../stores/auth.js'
+
+const auth = useAuthStore()
 
 const STEPS = ['Was', 'Wer', 'Wie', 'Auslöser', 'Prüfen']
 const SWATCH = { red: 'bg-red-600', orange: 'bg-orange-500', yellow: 'bg-yellow-400', blue: 'bg-blue-600', gray: 'bg-gray-500' }
@@ -279,11 +282,15 @@ function reset() {
 
 async function load() {
   try {
-    const [g, ep, wh] = await Promise.all([apiClient.get('/api/groups'), apiClient.get('/api/escalation-policies'), apiClient.get('/api/webhook-targets')])
-    groups.value = g.data.groups
+    const [g, ep] = await Promise.all([apiClient.get('/api/groups'), apiClient.get('/api/escalation-policies')])
+    // Webhook-Ziele dürfen nur Konfigurationsrollen lesen — für Gruppenadmins fehlen sie einfach.
+    let wh = { data: [] }
+    try { wh = await apiClient.get('/api/webhook-targets') } catch { /* keine Berechtigung */ }
+    // Gruppenadmins dürfen nur Alarme für Gruppen anlegen, die sie verwalten
+    groups.value = auth.can('konfig') ? g.data.groups : g.data.groups.filter((x) => x.my_role === 'admin')
     policies.value = ep.data ?? []
     allChannels.value = ['voice', 'voice-smseagle', 'sms', 'email', 'teams', ...(wh.data ?? []).filter((t) => t.active).map((t) => t.name)]
-    if (!groups.value.length) useNewGroup.value = true
+    if (!groups.value.length && auth.can('konfig')) useNewGroup.value = true
   } catch (e) {
     loadError.value = typeof e.response?.data === 'string' ? e.response.data.trim() : 'Daten für den Assistenten konnten nicht geladen werden'
   }

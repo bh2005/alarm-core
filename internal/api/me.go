@@ -36,6 +36,8 @@ type MeServer struct {
 	Groups     MeSelfServiceStore
 	Recipients MeRecipients // optional
 	Audit      AuditWriter  // optional
+	// GroupAdmin reports whether the recipient administers a group (optional, for the account view).
+	GroupAdmin func(ctx context.Context, recipientID int) (bool, error)
 }
 
 func NewMeServer(users MeUserStore, groups MeSelfServiceStore) *MeServer {

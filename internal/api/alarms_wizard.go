@@ -107,10 +107,25 @@ func (s *AlarmsServer) HandleWizard(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	sc, ok := s.requireScope(w, r)
+	if !ok {
+		return
+	}
 	var req wizardRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "invalid body", http.StatusBadRequest)
 		return
+	}
+	if !sc.all {
+		// Group administrators: manual alarms of their own groups only (no new groups, no API-triggered rules).
+		if req.NewGroup != nil || !sc.allows(req.GroupID) {
+			http.Error(w, "Sie dürfen Alarme nur für Gruppen anlegen, die Sie verwalten", http.StatusForbidden)
+			return
+		}
+		if req.Webhook {
+			http.Error(w, "Die automatische Auslösung per API/Webhook ist Administratoren und der Konfigurationsrolle vorbehalten", http.StatusForbidden)
+			return
+		}
 	}
 	if msg := req.validate(); msg != "" {
 		http.Error(w, msg, http.StatusUnprocessableEntity)

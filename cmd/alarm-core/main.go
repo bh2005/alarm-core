@@ -214,6 +214,7 @@ func main() {
 	meServer := api.NewMeServer(userStore, selfServiceStore)
 	recipientsServer.Users, recipientsServer.Groups, recipientsServer.Audit = userStore, groupStore, userAuditStore
 	meServer.Recipients, meServer.Audit = recipientStore, userAuditStore
+	meServer.GroupAdmin = groupStore.IsAnyGroupAdmin
 	groupsServer.Audit = userAuditStore
 	alarmStore := db.NewAlarmStore(pool)
 	alarmsServer := api.NewAlarmsServer(alarmStore, ruleStore, groupStore, events)
@@ -326,14 +327,15 @@ func main() {
 	// Alarmbedienfeld: Buttons zum manuellen Auslösen — jedes Konto mit Rolle sieht seine Alarme; ausgelöst
 	// werden darf von Administratoren und Mitgliedern der Alarmgruppe (prüft der Handler). Anlegen/Ändern: konfig.
 	mux.HandleFunc("/api/alarms/panel", sessionServer.RequireAnyRole(alarmsServer.HandlePanel))
-	mux.HandleFunc("/api/alarms/wizard", rw(alarmsServer.HandleWizard, konfig, konfig))
-	mux.HandleFunc("/api/alarms", rw(alarmsServer.HandleCollection, konfig, konfig))
+	// Anlegen/Ändern/Löschen: konfig überall, Gruppenadmins nur in ihren Gruppen (prüfen die Handler).
+	mux.HandleFunc("/api/alarms/wizard", sessionServer.RequireAnyRole(alarmsServer.HandleWizard))
+	mux.HandleFunc("/api/alarms", sessionServer.RequireAnyRole(alarmsServer.HandleCollection))
 	mux.HandleFunc("/api/alarms/", func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/trigger") {
 			sessionServer.RequireAnyRole(alarmsServer.HandleTrigger)(w, r)
 			return
 		}
-		rw(alarmsServer.HandleItem, konfig, konfig)(w, r)
+		sessionServer.RequireAnyRole(alarmsServer.HandleItem)(w, r)
 	})
 	mux.HandleFunc("/api/rules", rw(rulesServer.HandleCollection, allRoles, konfig))
 	mux.HandleFunc("/api/rules/", rw(rulesServer.HandleItem, allRoles, konfig))

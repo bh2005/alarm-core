@@ -19,6 +19,8 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoggedIn = computed(() => !!token.value)
   const roles = computed(() => user.value?.roles ?? [])
   const isAdmin = computed(() => roles.value.includes('admin'))
+  // Gruppenadmin: verwaltet mindestens eine Gruppe (Mitglieder + deren Alarme), ohne globale Rolle konfig
+  const groupAdmin = computed(() => !!user.value?.group_admin)
   // Konto ist angemeldet, hat aber noch keine Rolle (Freischaltung durch einen Administrator offen)
   const noRights = computed(() => isLoggedIn.value && !!user.value?.roles && roles.value.length === 0)
   const roleLabels = computed(() => roles.value.map((r) => ROLE_LABELS[r] ?? r))
@@ -33,6 +35,9 @@ export const useAuthStore = defineStore('auth', () => {
     if (!wanted.length) return true
     return wanted.some((r) => roles.value.includes(r))
   }
+
+  // Alarme anlegen/ändern: konfig überall, Gruppenadmins in ihren Gruppen
+  const canManageAlarms = computed(() => can('konfig') || (roles.value.length > 0 && groupAdmin.value))
 
   function store(u) {
     user.value = u
@@ -75,5 +80,5 @@ export const useAuthStore = defineStore('auth', () => {
     setAuthToken(null)
   }
 
-  return { token, user, roles, roleLabels, isLoggedIn, isAdmin, noRights, can, login, fetchMe, updateProfile, changePassword, logout }
+  return { token, user, roles, roleLabels, isLoggedIn, isAdmin, groupAdmin, canManageAlarms, noRights, can, login, fetchMe, updateProfile, changePassword, logout }
 })

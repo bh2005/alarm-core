@@ -141,7 +141,7 @@ const mainLinks = [
 // roles = erforderliche Rolle(n); admin darf alles. Ohne roles genügt irgendeine Rolle (lesen);
 // Schreibrechte prüft der Server (konfig: Regeln/Gruppen/Vorlagen/Eskalation, betrieb: Wartung/Heartbeats).
 const moreLinks = [
-  { to: '/alarms',        label: 'Alarme',       icon: IC.alarm,     exact: false, roles: ['konfig'] },
+  { to: '/alarms',        label: 'Alarme',       icon: IC.alarm,     exact: false, roles: ['konfig'], orGroupAdmin: true },
   { to: '/',              label: 'Regeln',       icon: IC.shield,    exact: true  },
   { to: '/groups',        label: 'Gruppen',      icon: IC.users,     exact: false },
   { to: '/announcements', label: 'Ansagen',      icon: IC.bell,      exact: false },
@@ -159,7 +159,7 @@ const moreLinks = [
 ]
 
 const visibleMain = computed(() => (auth.noRights ? [] : mainLinks))
-const visibleMore = computed(() => moreLinks.filter((l) => auth.can(...(l.roles ?? []))))
+const visibleMore = computed(() => moreLinks.filter((l) => auth.can(...(l.roles ?? [])) || (l.orGroupAdmin && auth.canManageAlarms)))
 
 function logout() {
   auth.logout()

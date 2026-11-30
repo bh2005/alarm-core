@@ -454,7 +454,7 @@ Unter den Buttons zeigt eine Liste die zuletzt manuell ausgelösten Alarme mit S
 
 ## Alarme & Assistent {#alarmassistent}
 
-Unter **Alarme** (Rolle *Konfiguration* oder *Administrator*) werden die Buttons verwaltet: Name, Farbe, Text, Alarmgruppe, Sicherheitsabfrage, aktiv/aus. Das Stichwort bleibt nach dem Anlegen fest, weil es den Button mit seiner Regel verbindet.
+Unter **Alarme** werden die Buttons verwaltet (Rolle *Konfiguration* oder *Administrator* für alle Gruppen; **Gruppenadmins** nur für ihre eigenen Gruppen): Name, Farbe, Text, Alarmgruppe, Sicherheitsabfrage, aktiv/aus. Das Stichwort bleibt nach dem Anlegen fest, weil es den Button mit seiner Regel verbindet.
 
 Der **Assistent** (*+ Neuer Alarm*) legt Button, Gruppe (falls neu) und Regel in einem Schritt an — alles oder nichts; bei einem Fehler wird zurückgerollt:
 
@@ -465,6 +465,8 @@ Der **Assistent** (*+ Neuer Alarm*) legt Button, Gruppe (falls neu) und Regel in
 | 3. Wie | Quittierung erwarten, Wiederholung, Eskalation (Richtlinie oder Kanäle nach Wartezeit), Priorität |
 | 4. Auslöser | Button im Bedienfeld (Quelle \`MANUAL\`) und/oder automatisch per API (Quelle \`WEBHOOK\`) |
 | 5. Prüfen | Zusammenfassung, *Alarm anlegen* |
+
+**Gruppenadmins** (Rolle *Admin* in einer Gruppe, ohne globale Konfigurationsrolle) sehen *Alarme* und den Assistenten ebenfalls, aber nur mit ihren Gruppen: Sie können Alarme ihrer Gruppe anlegen, ändern, löschen und im Bedienfeld auslösen. Nicht möglich sind neue Gruppen, Alarme für fremde Gruppen und die automatische Auslösung per API (\`WEBHOOK\`); Regeln, Kanäle und Benutzer bleiben den globalen Rollen vorbehalten.
 
 Die Regeln wirken sofort (nicht erst nach dem 60-Sekunden-Takt). Bei der API-Auslösung zeigt der Assistent den fertigen \`curl\`-Aufruf für \`POST /api/events\`. Eine **neue Gruppe** hat noch keine Mitglieder — danach unter *Gruppen & Empfänger* aufnehmen, sonst erreicht der Alarm niemanden. Der Alarm ist sofort scharf; zum Ausprobieren eine Testgruppe verwenden.
 

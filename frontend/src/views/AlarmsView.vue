@@ -96,6 +96,9 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { apiClient } from '../api/index.js'
+import { useAuthStore } from '../stores/auth.js'
+
+const auth = useAuthStore()
 
 const alarms = ref([])
 const groups = ref([])
@@ -115,7 +118,8 @@ async function load() {
   try {
     const [a, g] = await Promise.all([apiClient.get('/api/alarms'), apiClient.get('/api/groups')])
     alarms.value = a.data.alarms
-    groups.value = g.data.groups
+    // Gruppenadmins dürfen nur ihre eigenen Gruppen wählen
+    groups.value = auth.can('konfig') ? g.data.groups : g.data.groups.filter((x) => x.my_role === 'admin')
   } catch (e) {
     error.value = errText(e, 'Alarme konnten nicht geladen werden')
   }

@@ -128,5 +128,11 @@ func (s *MeServer) HandleProfile(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	writeJSON(w, meOf(fresh))
+	m := meOf(fresh)
+	if s.GroupAdmin != nil && fresh.RecipientID != nil {
+		if ok, err := s.GroupAdmin(r.Context(), *fresh.RecipientID); err == nil {
+			m.GroupAdmin = ok
+		}
+	}
+	writeJSON(w, m)
 }

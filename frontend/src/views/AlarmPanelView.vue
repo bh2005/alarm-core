@@ -2,7 +2,7 @@
   <div>
     <div class="flex items-center justify-between mb-1">
       <h1 class="text-xl font-bold">Alarmbedienfeld</h1>
-      <router-link v-if="auth.can('konfig')" to="/alarms" class="btn-ghost text-sm">Alarme verwalten</router-link>
+      <router-link v-if="auth.canManageAlarms" to="/alarms" class="btn-ghost text-sm">Alarme verwalten</router-link>
     </div>
     <p class="text-sm text-gray-500 dark:text-slate-400 mb-4">
       Alarme per Knopfdruck auslösen.
@@ -25,7 +25,7 @@
           Ihr Benutzerkonto ist noch nicht mit einem Empfänger verknüpft, deshalb gehören Sie zu keiner Alarmgruppe.
           Ein Administrator kann das unter <strong>Gruppen & Empfänger → Aus Benutzern übernehmen</strong> einrichten.
         </template>
-        <template v-else-if="auth.can('konfig')">
+        <template v-else-if="auth.canManageAlarms">
           Es gibt noch keine Alarme. <router-link to="/alarms/new" class="text-ks-600 dark:text-ks-300 underline">Mit dem Assistenten einen neuen Alarm anlegen →</router-link>
         </template>
         <template v-else>Für Ihre Gruppen ist noch kein Alarm eingerichtet. Wenden Sie sich an einen Administrator.</template>

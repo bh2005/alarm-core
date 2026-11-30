@@ -37,8 +37,8 @@ const routes = [
   { path: '/profile',      redirect: '/me' },
   { path: '/dashboard',    name: 'Dashboard',    component: DashboardView,    meta: { requiresAuth: true } },
   { path: '/panel',        name: 'AlarmPanel',   component: AlarmPanelView,   meta: { requiresAuth: true } },
-  { path: '/alarms',       name: 'Alarms',       component: AlarmsView,       meta: { requiresAuth: true, roles: KONFIG } },
-  { path: '/alarms/new',   name: 'AlarmWizard',  component: AlarmWizardView,  meta: { requiresAuth: true, roles: KONFIG } },
+  { path: '/alarms',       name: 'Alarms',       component: AlarmsView,       meta: { requiresAuth: true, roles: KONFIG, orGroupAdmin: true } },
+  { path: '/alarms/new',   name: 'AlarmWizard',  component: AlarmWizardView,  meta: { requiresAuth: true, roles: KONFIG, orGroupAdmin: true } },
   { path: '/',             name: 'Rules',        component: RulesView,        meta: { requiresAuth: true } },
   { path: '/groups',       name: 'Groups',       component: GroupsView,       meta: { requiresAuth: true } },
   { path: '/events',       name: 'EventLog',     component: EventLogView,     meta: { requiresAuth: true } },
@@ -77,7 +77,7 @@ router.beforeEach(async (to) => {
 
   if (to.meta.requiresAuth && !to.meta.openToAll) {
     if (auth.noRights) return { name: 'NoRights' }
-    if (to.meta.roles && !auth.can(...to.meta.roles)) return { name: 'Dashboard' }
+    if (to.meta.roles && !auth.can(...to.meta.roles) && !(to.meta.orGroupAdmin && auth.groupAdmin)) return { name: 'Dashboard' }
   }
   // Wer Rechte hat, braucht die Hinweisseite nicht.
   if (to.name === 'NoRights' && auth.isLoggedIn && !auth.noRights) return { name: 'Dashboard' }
