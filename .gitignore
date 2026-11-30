@@ -1,0 +1,5 @@
+deploy/alarm-core
+frontend/node_modules
+frontend/dist
+
+docs/node_modules

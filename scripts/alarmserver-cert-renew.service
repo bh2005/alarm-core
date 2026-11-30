@@ -1,0 +1,10 @@
+[Unit]
+Description=alarmserver ACME-Zertifikat erneuern (wenn < 30 Tage gueltig)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=alarmserver
+Group=alarmserver
+ExecStart=/usr/local/sbin/alarmserver-cert-renew.sh
