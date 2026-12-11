@@ -1,10 +1,10 @@
 <template>
   <router-view v-if="route.meta.public" />
 
-  <div v-else class="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-900">
+  <div v-else class="flex h-screen overflow-hidden bg-[#e8edf3] dark:bg-slate-900">
     <AppSidebar @open-help="helpOpen = true" />
 
-    <main class="flex-1 overflow-y-auto px-6 py-5">
+    <main class="flex-1 overflow-y-auto px-8 py-7">
       <router-view />
     </main>
 

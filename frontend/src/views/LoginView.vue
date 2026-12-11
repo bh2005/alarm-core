@@ -1,21 +1,14 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-ks-700 dark:bg-slate-950 px-4 transition-colors">
-    <div class="w-full max-w-sm">
-
-      <!-- Logo / Title -->
-      <div class="text-center mb-8">
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/10 dark:bg-white/5 mb-4">
-          <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-          </svg>
-        </div>
-        <h1 class="text-2xl font-bold text-white">Alarm-Core</h1>
-        <p class="text-white/50 text-sm mt-1">Anmeldung erforderlich</p>
-      </div>
+  <div class="min-h-screen flex items-center justify-center bg-[#e8edf3] dark:bg-slate-900 px-4 transition-colors">
+    <div class="w-full max-w-[360px]">
 
       <!-- Card -->
-      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl dark:shadow-black/40 ring-1 ring-black/5 dark:ring-white/5 p-6">
+      <div class="bg-[#f1f5f9] dark:bg-slate-800 rounded-[10px] border border-slate-300 dark:border-slate-700 shadow-lg px-8 pt-9 pb-7">
+        <!-- Logo / Title -->
+        <img src="/logo.svg" alt="" class="w-14 h-14 mb-5" />
+        <h1 class="text-xl font-bold text-ks-700 dark:text-slate-100">Alarm-Core</h1>
+        <p class="text-slate-500 dark:text-slate-400 text-[13px] mt-0.5 mb-7">Anmeldung erforderlich</p>
+
         <form @submit.prevent="submit" class="space-y-4">
           <div>
             <label class="label">Benutzername</label>
@@ -60,9 +53,7 @@
         </form>
       </div>
 
-      <p class="text-center text-white/30 text-xs mt-6">
-        Alarm-Core
-      </p>
+
     </div>
   </div>
 </template>

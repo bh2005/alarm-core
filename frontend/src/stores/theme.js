@@ -2,7 +2,9 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 
 export const useThemeStore = defineStore('theme', () => {
-  const isDark = ref(localStorage.getItem('alarmcore_theme') === 'dark')
+  // Ohne gespeicherte Wahl gilt die Einstellung des Betriebssystems
+  const saved  = localStorage.getItem('alarmcore_theme')
+  const isDark = ref(saved ? saved === 'dark' : !!window.matchMedia?.('(prefers-color-scheme: dark)').matches)
 
   function apply() {
     document.documentElement.classList.toggle('dark', isDark.value)
